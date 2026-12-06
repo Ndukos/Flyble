@@ -12,10 +12,12 @@
   <div class="hero-index">01 <span>/</span> 03</div>
 </section>
 <section class="search-wrap">
-  <form class="search" action="/flights">
-    <label><span class="field-icon">↗</span><span>ROUTE OR AIRCRAFT</span><input name="q" placeholder="Where would you like to go?"></label>
-    <label><span class="field-icon">◷</span><span>DEPARTURE DATE</span><input type="date" name="date"></label>
-    <button class="btn dark">Find a flight <span>↗</span></button>
+  <form class="search home-search" action="/flights" method="get">
+    <label><span>FROM</span><input name="origin" placeholder="Departure city or airport" autocomplete="off"></label>
+    <label><span>TO</span><input name="destination" placeholder="Destination city or airport" autocomplete="off"></label>
+    <label><span>DEPARTURE DATE</span><input type="date" name="date"></label>
+    <label><span>PASSENGERS</span><input type="number" name="passengers" min="1" max="100" value="1"></label>
+    <button class="btn dark">Search flights <span>↗</span></button>
   </form>
 </section>
 <section class="section featured">

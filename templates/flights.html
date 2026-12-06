@@ -1,1 +1,44 @@
-{% extends "base.html" %}{% block content %}<section class="pagehero"><p class="eyebrow">THE FLYBLE COLLECTION</p><h1>Find your next<br><em>extraordinary escape.</em></h1><p>Explore one-way private flight opportunities.</p></section><section class="section"><form class="filters"><input name="q" value="{{q}}" placeholder="Search route or aircraft"><input type="date" name="date" value="{{date}}"><button class="btn dark">Search</button><a href="/flights">Clear</a></form><div class="cards">{% for f in flights %}<article class="card"><div class="plane">✧<small>FLYBLE SELECT</small></div><div class="inside"><b>{{f.origin}} → {{f.destination}}</b><p>{{f.departure_date}} · {{f.departure_time}}</p><p>{{f.aircraft}} · {{f.seats}} seats</p><div class="price">${{"{:,.0f}".format(f.price)}} <a href="/flight/{{f.id}}">View details ↗</a></div></div></article>{% else %}<p>No matching flights. Try another search.</p>{% endfor %}</div></section>{% endblock %}
+{% extends "base.html" %}
+{% block content %}
+<section class="pagehero">
+  <p class="eyebrow">THE FLYBLE COLLECTION</p>
+  <h1>Find your next<br><em>extraordinary escape.</em></h1>
+  <p>Explore one-way private flight opportunities.</p>
+</section>
+<section class="section results-section">
+  <form class="filters advanced-filters" action="/flights" method="get">
+    <label>FROM<input name="origin" value="{{origin}}" placeholder="City or airport"></label>
+    <label>TO<input name="destination" value="{{destination}}" placeholder="City or airport"></label>
+    <label>DATE<input type="date" name="date" value="{{date}}"></label>
+    <label>AIRCRAFT<input name="aircraft" value="{{aircraft}}" placeholder="Any aircraft"></label>
+    <label>PASSENGERS<input type="number" name="passengers" min="1" max="100" value="{{passengers}}"></label>
+    <button class="btn dark">Apply filters <span>↗</span></button>
+    <a class="clear-filters" href="/flights">Clear all</a>
+  </form>
+  <div class="results-heading">
+    <div><p class="eyebrow">AVAILABLE OPPORTUNITIES</p><h2>{{flights|length}} flight{% if flights|length != 1 %}s{% endif %} found</h2></div>
+    <span>Prices shown in USD</span>
+  </div>
+  <div class="cards">
+    {% for f in flights %}
+    <article class="card">
+      <div class="plane"><span class="plane-symbol">✧</span><span class="plane-label">FLYBLE SELECT</span><span class="plane-route">{{f.origin.split(',')[0]}} <b>→</b> {{f.destination.split(',')[0]}}</span></div>
+      <div class="inside">
+        <div class="route-line"><b>{{f.origin}} <span>→</span> {{f.destination}}</b></div>
+        <p>{{f.departure_date}} · {{f.departure_time}}</p>
+        <p>{{f.aircraft}} · Up to {{f.seats}} passengers</p>
+        <div class="price"><span>${{"{:,.0f}".format(f.price)}} <small>USD</small></span><a href="/flight/{{f.id}}">View details ↗</a></div>
+      </div>
+    </article>
+    {% else %}
+    <div class="empty-results">
+      <span class="empty-icon">⌕</span>
+      <h2>No flights match those filters</h2>
+      <p>Try a different route, date, aircraft or passenger count.</p>
+      <a class="btn dark" href="/flights">View all flights <span>↗</span></a>
+    </div>
+    {% endfor %}
+  </div>
+  <p class="demo-note">Illustrative sample listings. Availability, schedule and final terms must be confirmed by the operating provider.</p>
+</section>
+{% endblock %}

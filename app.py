@@ -58,13 +58,35 @@ def context(): return {"current_user":session.get("name"),"user_role":session.ge
 @app.route("/")
 def home():
     return render_template("index.html",flights=conn().execute("SELECT * FROM flights WHERE status='available' ORDER BY departure_date LIMIT 3").fetchall())
+
 @app.route("/flights")
 def flights():
-    q=request.args.get("q",""); d=request.args.get("date","")
-    sql="SELECT * FROM flights WHERE status='available'"; args=[]
-    if q: sql+=" AND (origin LIKE ? OR destination LIKE ? OR aircraft LIKE ?)"; args += [f"%{q}%"]*3
-    if d: sql+=" AND departure_date=?"; args.append(d)
-    return render_template("flights.html",flights=conn().execute(sql+" ORDER BY departure_date",args).fetchall(),q=q,date=d)
+    origin=request.args.get("origin","").strip()
+    destination=request.args.get("destination","").strip()
+    date=request.args.get("date","").strip()
+    aircraft=request.args.get("aircraft","").strip()
+    q=request.args.get("q","").strip()
+    try:
+        passengers=max(1,min(int(request.args.get("passengers","1")),100))
+    except (TypeError,ValueError):
+        passengers=1
+
+    sql="SELECT * FROM flights WHERE status='available' AND COALESCE(seats,0)>=?"
+    args=[passengers]
+    if origin:
+        sql+=" AND origin LIKE ?"; args.append(f"%{origin}%")
+    if destination:
+        sql+=" AND destination LIKE ?"; args.append(f"%{destination}%")
+    if date:
+        sql+=" AND departure_date=?"; args.append(date)
+    if aircraft:
+        sql+=" AND aircraft LIKE ?"; args.append(f"%{aircraft}%")
+    if q:
+        sql+=" AND (origin LIKE ? OR destination LIKE ? OR aircraft LIKE ?)"
+        args.extend([f"%{q}%"]*3)
+    results=conn().execute(sql+" ORDER BY departure_date, departure_time",args).fetchall()
+    return render_template("flights.html",flights=results,origin=origin,destination=destination,date=date,aircraft=aircraft,q=q,passengers=passengers)
+
 @app.route("/flight/<int:fid>")
 def flight(fid):
     f=conn().execute("SELECT * FROM flights WHERE id=?",(fid,)).fetchone()
