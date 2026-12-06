@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero">
+  <div class="hero-shade"></div>
+  <div class="hero-copy">
+    <p class="eyebrow"><span class="eyebrow-line"></span> THE SMARTER WAY TO FLY PRIVATE</p>
+    <h1>Private flights.<br><em>Unexpected possibilities.</em></h1>
+    <p class="hero-intro">Find exceptional empty-leg journeys and discover a more effortless way to travel.</p>
+    <a class="btn accent" href="/flights">Explore empty legs <span>↗</span></a>
+  </div>
+  <div class="hero-note"><span class="note-dot"></span> A NEW PERSPECTIVE ON PRIVATE AVIATION</div>
+  <div class="hero-index">01 <span>/</span> 03</div>
+</section>
+<section class="search-wrap">
+  <form class="search" action="/flights">
+    <label><span class="field-icon">↗</span><span>ROUTE OR AIRCRAFT</span><input name="q" placeholder="Where would you like to go?"></label>
+    <label><span class="field-icon">◷</span><span>DEPARTURE DATE</span><input type="date" name="date"></label>
+    <button class="btn dark">Find a flight <span>↗</span></button>
+  </form>
+</section>
+<section class="section featured">
+  <div class="section-top"><div><p class="eyebrow">THE FLYBLE EDIT</p><h2>Open skies.<br><em>Remarkable fares.</em></h2></div><a class="text-link" href="/flights">Discover all flights <span>↗</span></a></div>
+  <div class="cards">
+    {% for f in flights %}
+    <article class="card">
+      <div class="plane"><span class="plane-symbol">✳</span><span class="plane-label">FLYBLE SELECT</span><span class="plane-route">{{f.origin.split(',')[0]}} <b>→</b> {{f.destination.split(',')[0]}}</span></div>
+      <div class="inside"><div class="route-line"><b>{{f.origin}} <span>→</span> {{f.destination}}</b></div><p>{{f.departure_date}} · {{f.departure_time}}</p><p>{{f.aircraft}} · {{f.seats}} seats</p><div class="price"><span>${{"{:,.0f}".format(f.price)}} <small>USD</small></span><a href="/flight/{{f.id}}">View flight ↗</a></div></div>
+    </article>
+    {% endfor %}
+  </div>
+  <p class="demo-note">Illustrative sample listings. Availability, schedule and final terms must be confirmed by the operating provider.</p>
+</section>
+<section class="dark-section" id="why">
+  <div class="dark-inner"><div><p class="eyebrow">WHY FLYBLE</p><h2>Make the journey<br><em>part of the experience.</em></h2></div>
+  <div class="columns">
+    <div><b>01 / VALUE</b><h3>Smarter opportunities</h3><p>Explore selected repositioning flights at attractive one-way prices.</p></div>
+    <div><b>02 / CHOICE</b><h3>Curated possibilities</h3><p>Compare routes, aircraft and departure dates in one considered marketplace.</p></div>
+    <div><b>03 / SERVICE</b><h3>Human connection</h3><p>Coordinate your journey with the authorised operating provider.</p></div>
+  </div></div>
+</section>
+<section class="section how-section" id="how"><p class="eyebrow">THE FLYBLE WAY</p><h2>Three steps to take off.</h2><div class="columns light"><div><b>01</b><h3>Discover</h3><p>Search available routes, aircraft and dates.</p></div><div><b>02</b><h3>Enquire</h3><p>Choose a flight and send your travel details.</p></div><div><b>03</b><h3>Confirm</h3><p>The operator verifies availability, schedule and terms.</p></div></div></section>
+{% endblock %}

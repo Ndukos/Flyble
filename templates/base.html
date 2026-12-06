@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#071a2b">
+  <meta name="description" content="Discover exceptional private aviation opportunities with Flyble.">
+  <title>{% block title %}Flyble | Private aviation, made simpler{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{url_for('static',filename='style.css')}}">
+</head>
+<body>
+<header class="nav">
+  <a class="brand" href="/" aria-label="Flyble home"><span class="brand-mark">f</span><span>flyble<span class="brand-dot">.</span></span></a>
+  <nav><a href="/flights">Empty legs</a><a href="/#why">Why Flyble</a><a href="/#how">How it works</a></nav>
+  <div class="nav-actions">
+    {% if current_user %}
+      <a href="/dashboard">My trips</a>
+      {% if user_role=='admin' %}<a href="/admin">Admin</a>{% endif %}
+      <a href="/logout">Sign out</a>
+    {% else %}
+      <a href="/login">Sign in</a><a class="btn accent small" href="/register">Get started <span>↗</span></a>
+    {% endif %}
+  </div>
+</header>
+{% with ms=get_flashed_messages(with_categories=true) %}
+  {% for c,m in ms %}<div class="flash {{c}}">{{m}}</div>{% endfor %}
+{% endwith %}
+<main>{% block content %}{% endblock %}</main>
+<footer>
+  <a class="brand footer-brand" href="/"><span class="brand-mark">f</span><span>flyble<span class="brand-dot">.</span></span></a>
+  <p>More sky. Less ordinary.</p>
+  <small>© 2026 Flyble · Demo listings require operator confirmation.</small>
+</footer>
+<script src="{{url_for('static',filename='app.js')}}"></script>
+</body>
+</html>
