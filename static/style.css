@@ -389,3 +389,67 @@ footer .whatsapp-icon svg {
   .brand-dot { animation: none; }
   .brand:hover .brand-dot { transform: none; }
 }
+
+
+/* FLYBLE FINAL NAVIGATION AND BUTTON POLISH */
+.nav nav a,
+.nav-actions > a {
+  position: relative;
+  display: inline-block;
+  font-size: 10px;
+  letter-spacing: .35px;
+  transition: color .3s ease, transform .3s ease;
+}
+
+.nav nav a::after,
+.nav-actions > a:not(.btn)::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -6px;
+  width: 0;
+  height: 2px;
+  border-radius: 3px;
+  background: #29a982;
+  transition: width .35s ease;
+}
+
+.nav nav a:hover,
+.nav-actions > a:hover {
+  color: #208e72;
+  transform: translateY(-2px);
+}
+
+.nav nav a:hover::after,
+.nav-actions > a:not(.btn):hover::after {
+  width: 100%;
+}
+
+/* Keep the bottom WhatsApp button white */
+footer .whatsapp-button {
+  background: #ffffff;
+  color: #0b2237;
+  border-color: #eaf0ef;
+}
+
+footer .whatsapp-icon {
+  background: #9ef0d0;
+  color: #071a2b;
+}
+
+footer .whatsapp-arrow {
+  color: #208e72;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav nav a,
+  .nav-actions > a,
+  .nav nav a::after,
+  .nav-actions > a::after {
+    transition: none;
+  }
+  .nav nav a:hover,
+  .nav-actions > a:hover {
+    transform: none;
+  }
+}
