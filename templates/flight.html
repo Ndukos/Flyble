@@ -1,4 +1,9 @@
-{% extends "base.html" %}{% block content %}<section class="pagehero"><p class="eyebrow">EMPTY-LEG OPPORTUNITY</p><h1>{{flight.origin}} <em>→</em><br>{{flight.destination}}</h1><p>{{flight.departure_date}} · {{flight.departure_time}}</p></section><section class="detail"><div class="panel"><p class="eyebrow">AIRCRAFT</p><h2>{{flight.aircraft}}</h2><p>{{flight.seats}} passenger seats · Private charter</p><p>{{flight.description}}</p>{% if current_user and user_role == 'customer' %}
+{% extends "base.html" %}{% block content %}<section class="pagehero"><p class="eyebrow">EMPTY-LEG OPPORTUNITY</p><h1>{{flight.origin}} <em>→</em><br>{{flight.destination}}</h1><p>{{flight.departure_date}} · {{flight.departure_time}}</p></section>
+<section class="flight-photo">
+  {% set aircraft_images = ['aircraft-coastal.jpg', 'aircraft-island.jpg', 'aircraft-mountain.jpg'] %}
+  <img src="{{ url_for('static', filename='images/' ~ aircraft_images[(flight.id - 1) % 3]) }}" alt="Private aircraft for this flight" fetchpriority="high">
+</section>
+<section class="detail"><div class="panel"><p class="eyebrow">AIRCRAFT</p><h2>{{flight.aircraft}}</h2><p>{{flight.seats}} passenger seats · Private charter</p><p>{{flight.description}}</p>{% if current_user and user_role == 'customer' %}
 <form method="post" action="/save/{{flight.id}}" style="margin-top:20px">
 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 <button class="btn dark">♡ Save this flight</button>
