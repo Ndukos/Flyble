@@ -6,9 +6,14 @@ from datetime import datetime
 from functools import wraps
 from flask import Flask, g, render_template, request, redirect, url_for, flash, session, abort
 from werkzeug.security import generate_password_hash, check_password_hash
+from flask_wtf.csrf import CSRFProtect
 
 app=Flask(__name__)
-app.secret_key=os.environ.get("SECRET_KEY","replace-this-secret")
+secret_key = os.environ.get("SECRET_KEY")
+if os.environ.get("DATABASE_URL") and not secret_key:
+    raise RuntimeError("SECRET_KEY must be configured when using the production database.")
+app.secret_key = secret_key or "local-development-only-change-before-deploy"
+csrf = CSRFProtect(app)
 DB=os.path.join(os.path.dirname(__file__),"privatewings.db")
 
 DATABASE_URL = os.environ.get("DATABASE_URL")
@@ -34,6 +39,10 @@ class PGCursor:
 
     def fetchall(self):
         return [self._convert(row) for row in self.cursor.fetchall()]
+
+    @property
+    def rowcount(self):
+        return self.cursor.rowcount
 
 class PGConnection:
     def __init__(self, connection):
@@ -162,6 +171,33 @@ def init_db():
     CREATE TABLE IF NOT EXISTS flights(id INTEGER PRIMARY KEY,origin TEXT,destination TEXT,departure_date TEXT,departure_time TEXT,aircraft TEXT,seats INTEGER,price REAL,status TEXT DEFAULT 'available',description TEXT);
     CREATE TABLE IF NOT EXISTS bookings(id INTEGER PRIMARY KEY,user_id INTEGER,flight_id INTEGER,passengers INTEGER,phone TEXT,notes TEXT,status TEXT DEFAULT 'enquiry',created TEXT);
     """)
+    c.execute("""
+    CREATE TABLE IF NOT EXISTS saved_flights(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        flight_id INTEGER NOT NULL REFERENCES flights(id) ON DELETE CASCADE,
+        created TEXT,
+        UNIQUE(user_id,flight_id)
+    )""")
+    c.execute("""
+    CREATE TABLE IF NOT EXISTS operator_profiles(
+        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+        company_name TEXT NOT NULL,
+        contact_name TEXT NOT NULL,
+        phone TEXT NOT NULL,
+        website TEXT,
+        description TEXT,
+        status TEXT NOT NULL DEFAULT 'pending',
+        created TEXT
+    )""")
+    flight_columns = {row[1] for row in c.execute("PRAGMA table_info(flights)")}
+    if "operator_id" not in flight_columns:
+        c.execute("ALTER TABLE flights ADD COLUMN operator_id INTEGER")
+    if "luggage" not in flight_columns:
+        c.execute("ALTER TABLE flights ADD COLUMN luggage TEXT")
+    if "aircraft_category" not in flight_columns:
+        c.execute("ALTER TABLE flights ADD COLUMN aircraft_category TEXT")
+
     if c.execute("SELECT COUNT(*) FROM flights").fetchone()[0]==0:
         c.executemany("INSERT INTO flights(origin,destination,departure_date,departure_time,aircraft,seats,price,description) VALUES(?,?,?,?,?,?,?,?)",[
         ("Nairobi, Kenya","Zanzibar, Tanzania","2027-01-18","09:30","Cessna Citation XLS",7,8900,"Illustrative listing; operator confirmation required."),
@@ -250,10 +286,18 @@ def login():
     if request.method=="POST":
         u=conn().execute("SELECT * FROM users WHERE email=?",(request.form.get("email","").lower(),)).fetchone()
         if u and check_password_hash(u["password"],request.form.get("password","")):
-            session.update(uid=u["id"],name=u["name"],role=u["role"]); return redirect(request.args.get("next") or url_for("dashboard"))
+            session.update(uid=u["id"],name=u["name"],role=u["role"])
+            next_url = request.args.get("next", "")
+            if next_url.startswith("/") and not next_url.startswith("//"):
+                return redirect(next_url)
+            if u["role"] == "admin":
+                return redirect(url_for("admin"))
+            if u["role"] == "operator":
+                return redirect(url_for("operator"))
+            return redirect(url_for("dashboard"))
         flash("Email or password incorrect.","error")
     return render_template("auth.html",mode="login")
-@app.route("/logout")
+@app.route("/logout", methods=["POST"])
 def logout(): session.clear(); return redirect(url_for("home"))
 @app.route("/dashboard")
 @login_required
@@ -263,19 +307,103 @@ def dashboard():
 @app.route("/book/<int:fid>",methods=["POST"])
 @login_required
 def book(fid):
-    f=conn().execute("SELECT * FROM flights WHERE id=? AND status='available'",(fid,)).fetchone()
-    if not f: abort(404)
-    n=max(1,min(int(request.form.get("passengers",1)),f["seats"]))
-    conn().execute("INSERT INTO bookings(user_id,flight_id,passengers,phone,notes,created) VALUES(?,?,?,?,?,?)",(session["uid"],fid,n,request.form.get("phone",""),request.form.get("notes",""),datetime.utcnow().isoformat()))
-    conn().commit(); flash("Enquiry sent. Flight availability and final terms require operator confirmation.","success")
+    if session.get("role") != "customer":
+        abort(403)
+
+    f = conn().execute(
+        "SELECT * FROM flights WHERE id=? AND status='available'",
+        (fid,)
+    ).fetchone()
+    if not f:
+        abort(404)
+
+    try:
+        passengers = int(request.form.get("passengers", "1"))
+        seats = int(f["seats"] or 0)
+        if seats < 1 or passengers < 1 or passengers > seats:
+            raise ValueError()
+    except (TypeError, ValueError):
+        flash("Please enter a valid passenger count within the available seats.", "error")
+        return redirect(url_for("flight", fid=fid))
+
+    phone = request.form.get("phone", "").strip()
+    notes = request.form.get("notes", "").strip()
+
+    conn().execute(
+        """INSERT INTO bookings
+        (user_id,flight_id,passengers,phone,notes,created)
+        VALUES(?,?,?,?,?,?)""",
+        (session["uid"], fid, passengers, phone, notes,
+         datetime.utcnow().isoformat())
+    )
+    conn().commit()
+    flash("Enquiry sent. Flight availability and final terms require operator confirmation.", "success")
     return redirect(url_for("dashboard"))
+
+# FLYBLE_OPERATOR_APPLICATION_V1
+@app.route("/operator/apply", methods=["GET", "POST"])
+@login_required
+def operator_apply():
+    if session.get("role") != "customer":
+        abort(403)
+
+    existing = conn().execute(
+        "SELECT user_id FROM operator_profiles WHERE user_id=?",
+        (session["uid"],)
+    ).fetchone()
+
+    if existing:
+        return redirect(url_for("operator_status"))
+
+    if request.method == "POST":
+        company = request.form.get("company_name", "").strip()
+        contact = request.form.get("contact_name", "").strip()
+        phone = request.form.get("phone", "").strip()
+        website = request.form.get("website", "").strip()
+        description = request.form.get("description", "").strip()
+
+        if not company or not contact or not phone:
+            flash("Company, contact name and phone are required.", "error")
+        else:
+            conn().execute("""
+                INSERT INTO operator_profiles
+                (user_id,company_name,contact_name,phone,website,description,status,created)
+                VALUES(?,?,?,?,?,?,'pending',?)
+            """, (
+                session["uid"], company, contact, phone,
+                website, description, datetime.utcnow().isoformat()
+            ))
+            conn().commit()
+            flash("Application submitted. Flyble will review it before granting operator access.", "success")
+            return redirect(url_for("operator_status"))
+
+    return render_template("operator_apply.html")
+
+
+@app.route("/operator/status")
+@login_required
+def operator_status():
+    profile = conn().execute(
+        "SELECT * FROM operator_profiles WHERE user_id=?",
+        (session["uid"],)
+    ).fetchone()
+    if not profile:
+        return redirect(url_for("operator_apply"))
+    return render_template("operator_status.html", profile=profile)
+
+
 @app.route("/admin")
 @login_required
 @admin_required
 def admin():
     fs=conn().execute("SELECT * FROM flights ORDER BY departure_date").fetchall()
     bs=conn().execute("SELECT b.*,u.name,u.email,f.origin,f.destination,f.departure_date FROM bookings b JOIN users u ON u.id=b.user_id JOIN flights f ON f.id=b.flight_id ORDER BY b.id DESC").fetchall()
-    return render_template("admin.html",flights=fs,bookings=bs)
+    applications=conn().execute("""
+        SELECT p.*,u.email FROM operator_profiles p
+        JOIN users u ON u.id=p.user_id
+        ORDER BY p.created DESC
+    """).fetchall()
+    return render_template("admin.html",flights=fs,bookings=bs,applications=applications)
 @app.route("/admin/flights",methods=["POST"])
 @login_required
 @admin_required
@@ -295,6 +423,159 @@ def update_booking(bid):
     if s not in ("enquiry","contacted","confirmed","cancelled"): abort(400)
     conn().execute("UPDATE bookings SET status=? WHERE id=?",(s,bid)); conn().commit()
     return redirect(url_for("admin"))
+
+# FLYBLE_OPERATOR_REVIEW_V1
+@app.route("/admin/operator/<int:uid>", methods=["POST"])
+@login_required
+@admin_required
+def review_operator(uid):
+    action = request.form.get("action")
+    if action not in ("approve", "reject"):
+        abort(400)
+
+    profile = conn().execute(
+        "SELECT user_id FROM operator_profiles WHERE user_id=?",
+        (uid,)
+    ).fetchone()
+    if not profile:
+        abort(404)
+
+    status = "approved" if action == "approve" else "rejected"
+    role = "operator" if action == "approve" else "customer"
+
+    conn().execute(
+        "UPDATE operator_profiles SET status=? WHERE user_id=?",
+        (status, uid)
+    )
+    conn().execute(
+        "UPDATE users SET role=? WHERE id=?",
+        (role, uid)
+    )
+    conn().commit()
+    flash("Operator application " + status + ".", "success")
+    return redirect(url_for("admin"))
+
+
+# FLYBLE_OPERATOR_DASHBOARD_V1
+def operator_required(fn):
+    @wraps(fn)
+    @login_required
+    def wrapped(*args, **kwargs):
+        if session.get("role") != "operator":
+            abort(403)
+        profile = conn().execute(
+            "SELECT status FROM operator_profiles WHERE user_id=?",
+            (session["uid"],)
+        ).fetchone()
+        if not profile or profile["status"] != "approved":
+            abort(403)
+        return fn(*args, **kwargs)
+    return wrapped
+
+
+@app.route("/operator")
+@operator_required
+def operator():
+    rows = conn().execute(
+        "SELECT * FROM flights WHERE operator_id=? ORDER BY departure_date",
+        (session["uid"],)
+    ).fetchall()
+    return render_template("operator.html", flights=rows)
+
+
+@app.route("/operator/flights", methods=["POST"])
+@operator_required
+def operator_add_flight():
+    origin = request.form.get("origin", "").strip()
+    destination = request.form.get("destination", "").strip()
+    date = request.form.get("departure_date", "").strip()
+    time = request.form.get("departure_time", "").strip()
+    aircraft = request.form.get("aircraft", "").strip()
+    category = request.form.get("aircraft_category", "").strip()
+    luggage = request.form.get("luggage", "").strip()
+    description = request.form.get("description", "").strip()
+
+    try:
+        seats = int(request.form.get("seats", "0"))
+        price = float(request.form.get("price", "0"))
+        if not all((origin, destination, date, aircraft)) or seats < 1 or price <= 0:
+            raise ValueError()
+    except (TypeError, ValueError):
+        flash("Check the route, aircraft, seats and price.", "error")
+        return redirect(url_for("operator"))
+
+    conn().execute("""
+        INSERT INTO flights
+        (origin,destination,departure_date,departure_time,aircraft,seats,
+         price,description,operator_id,luggage,aircraft_category,status)
+        VALUES(?,?,?,?,?,?,?,?,?,?,?,'available')
+    """, (
+        origin,destination,date,time,aircraft,seats,price,description,
+        session["uid"],luggage,category
+    ))
+    conn().commit()
+    flash("Your flight listing has been published.", "success")
+    return redirect(url_for("operator"))
+
+
+@app.route("/operator/flight/<int:fid>/status", methods=["POST"])
+@operator_required
+def operator_flight_status(fid):
+    status = request.form.get("status")
+    if status not in ("available", "paused"):
+        abort(400)
+    result = conn().execute(
+        "UPDATE flights SET status=? WHERE id=? AND operator_id=?",
+        (status, fid, session["uid"])
+    )
+    conn().commit()
+    flash("Flight status updated." if getattr(result, "rowcount", 1) != 0 else "Flight not found.", "success")
+    return redirect(url_for("operator"))
+
+
+# FLYBLE_SAVED_FLIGHTS_V1
+@app.route("/saved")
+@login_required
+def saved_flights():
+    if session.get("role") != "customer":
+        abort(403)
+    rows = conn().execute("""
+        SELECT f.* FROM saved_flights s
+        JOIN flights f ON f.id=s.flight_id
+        WHERE s.user_id=?
+        ORDER BY s.id DESC
+    """, (session["uid"],)).fetchall()
+    return render_template("saved.html", flights=rows)
+
+@app.route("/save/<int:fid>", methods=["POST"])
+@login_required
+def save_flight(fid):
+    if session.get("role") != "customer":
+        abort(403)
+    flight = conn().execute(
+        "SELECT id FROM flights WHERE id=? AND status='available'", (fid,)
+    ).fetchone()
+    if not flight:
+        abort(404)
+    existing = conn().execute(
+        "SELECT id FROM saved_flights WHERE user_id=? AND flight_id=?",
+        (session["uid"], fid)
+    ).fetchone()
+    if existing:
+        conn().execute(
+            "DELETE FROM saved_flights WHERE user_id=? AND flight_id=?",
+            (session["uid"], fid)
+        )
+        flash("Flight removed from your saved list.", "success")
+    else:
+        conn().execute(
+            "INSERT INTO saved_flights(user_id,flight_id,created) VALUES(?,?,?)",
+            (session["uid"], fid, datetime.utcnow().isoformat())
+        )
+        flash("Flight saved.", "success")
+    conn().commit()
+    return redirect(request.referrer or url_for("saved_flights"))
+
 @app.route("/health")
 def health(): return {"status":"ok","app":"Flyble"}
 if __name__=="__main__":
