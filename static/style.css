@@ -367,3 +367,25 @@ footer .whatsapp-icon svg {
   height: 21px;
   display: block;
 }
+
+
+/* FLYBLE MAGICAL AIRPLANE LOGO */
+.brand-dot {
+  display: inline-block;
+  transform-origin: 50% 55%;
+  animation: flyble-plane-float 3.8s ease-in-out infinite;
+  filter: drop-shadow(0 0 4px #29a98255);
+  transition: filter .3s ease, transform .3s ease;
+}
+.brand:hover .brand-dot {
+  filter: drop-shadow(0 0 7px #29a982aa);
+  transform: translateY(-2px) scale(1.12) rotate(-8deg);
+}
+@keyframes flyble-plane-float {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-3px) rotate(-5deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .brand-dot { animation: none; }
+  .brand:hover .brand-dot { transform: none; }
+}
