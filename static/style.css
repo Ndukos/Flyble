@@ -453,3 +453,46 @@ footer .whatsapp-arrow {
     transform: none;
   }
 }
+
+
+/* FLY/ABLE PREMIUM WHITE FOOTER */
+footer {
+  background: #ffffff;
+  color: #0b2237;
+  text-align: center;
+  padding: 55px 20px;
+  border-top: 1px solid #eaf0ef;
+}
+
+footer .footer-brand {
+  justify-content: center;
+  color: #0b2237;
+  font-size: 24px;
+}
+
+footer p {
+  color: #0b2237;
+  font: 600 17px 'Manrope', sans-serif;
+  margin: 18px 0 12px;
+}
+
+footer p strong {
+  color: #208e72;
+}
+
+footer small {
+  color: #83919a;
+  font-size: 10px;
+}
+
+footer .whatsapp-button {
+  background: #ffffff;
+  color: #0b2237;
+  border: 1px solid #dce8e4;
+  box-shadow: 0 8px 24px #0b223710;
+}
+
+footer .whatsapp-button:hover {
+  border-color: #29a982;
+  box-shadow: 0 12px 28px #0b223718;
+}
