@@ -112,10 +112,10 @@ footer .whatsapp-button {
   gap: 9px;
   min-height: 46px;
   padding: 7px 13px;
-  border: 1px solid #315b59;
+  border: 1px solid #eaf0ef;
   border-radius: 50px;
-  background: linear-gradient(135deg, #102f40, #071a2b);
-  color: #ffffff;
+  background: #ffffff;
+  color: #0b2237;
   text-decoration: none;
   box-shadow: 0 10px 28px #00000030;
   transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease;
@@ -123,8 +123,8 @@ footer .whatsapp-button {
 
 footer .whatsapp-button:hover {
   transform: translateY(-3px);
-  border-color: #9ef0d0;
-  box-shadow: 0 15px 35px #00000045;
+  border-color: #29a982;
+  box-shadow: 0 15px 35px #0b22371a;
 }
 
 footer .whatsapp-icon {
