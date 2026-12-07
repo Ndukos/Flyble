@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="pagehero">
+  <p class="eyebrow">YOUR FLYBLE COLLECTION</p>
+  <h1>Saved <em>flights.</em></h1>
+  <p>Keep track of private flight opportunities you may want to explore.</p>
+</section>
+<section class="section results-section">
+  <div class="cards">
+    {% for f in flights %}
+    <article class="card">
+      <div class="inside">
+        <p class="eyebrow">SAVED OPPORTUNITY</p>
+        <h2>{{f.origin}} → {{f.destination}}</h2>
+        <p>{{f.departure_date}} · {{f.departure_time}}</p>
+        <p>{{f.aircraft}} · Up to {{f.seats}} passengers</p>
+        <div class="price">
+          <span>${{"{:,.0f}".format(f.price)}} <small>USD</small></span>
+          <a href="/flight/{{f.id}}">View details ↗</a>
+        </div>
+        <form method="post" action="/save/{{f.id}}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn dark">Remove saved flight</button>
+        </form>
+      </div>
+    </article>
+    {% else %}
+    <div class="empty-results">
+      <h2>No saved flights yet</h2>
+      <p>Explore available empty legs and save opportunities here.</p>
+      <a class="btn dark" href="/flights">Explore flights ↗</a>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

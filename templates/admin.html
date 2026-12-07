@@ -1,1 +1,23 @@
-{% extends "base.html" %}{% block content %}<section class="pagehero"><p class="eyebrow">CONTROL CENTRE</p><h1>Admin <em>dashboard</em></h1></section><section class="section"><h2>Add a flight</h2><form class="adminform" method="post" action="/admin/flights"><input name="origin" placeholder="Origin" required><input name="destination" placeholder="Destination" required><input type="date" name="departure_date" required><input type="time" name="departure_time"><input name="aircraft" placeholder="Aircraft" required><input type="number" name="seats" value="6" min="1"><input type="number" name="price" placeholder="USD price" min="1" step=".01"><input name="description" placeholder="Description"><button class="btn dark">Add listing</button></form><h2>Flights</h2>{% for f in flights %}<div class="booking">{{f.origin}} → {{f.destination}} · {{f.departure_date}} · ${{"{:,.0f}".format(f.price)}}</div>{% endfor %}<h2>Enquiries</h2>{% for b in bookings %}<div class="booking"><div><b>{{b.name}} · {{b.origin}} → {{b.destination}}</b><p>{{b.email}} · {{b.departure_date}}</p></div><form method="post" action="/admin/booking/{{b.id}}"><select name="status">{% for s in ['enquiry','contacted','confirmed','cancelled'] %}<option {% if b.status==s %}selected{% endif %}>{{s}}</option>{% endfor %}</select><button class="btn dark">Update</button></form></div>{% else %}<p>No enquiries yet.</p>{% endfor %}</section>{% endblock %}
+{% extends "base.html" %}{% block content %}<section class="pagehero"><p class="eyebrow">CONTROL CENTRE</p><h1>Admin <em>dashboard</em></h1></section><section class="section"><h2>Add a flight</h2><form class="adminform" method="post" action="/admin/flights">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input name="origin" placeholder="Origin" required><input name="destination" placeholder="Destination" required><input type="date" name="departure_date" required><input type="time" name="departure_time"><input name="aircraft" placeholder="Aircraft" required><input type="number" name="seats" value="6" min="1"><input type="number" name="price" placeholder="USD price" min="1" step=".01"><input name="description" placeholder="Description"><button class="btn dark">Add listing</button></form><h2>Operator applications</h2>
+{% for a in applications %}
+<div class="booking">
+  <div>
+    <b>{{ a.company_name }} · {{ a.contact_name }}</b>
+    <p>{{ a.email }} · {{ a.phone }}</p>
+    <p>{{ a.description or 'No description provided.' }}</p>
+    <p>Status: <strong>{{ a.status|capitalize }}</strong></p>
+  </div>
+  {% if a.status == 'pending' %}
+  <form method="post" action="/admin/operator/{{ a.user_id }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn dark" name="action" value="approve">Approve</button>
+    <button class="btn" name="action" value="reject">Reject</button>
+  </form>
+  {% endif %}
+</div>
+{% else %}
+<p>No operator applications yet.</p>
+{% endfor %}
+<h2>Flights</h2>{% for f in flights %}<div class="booking">{{f.origin}} → {{f.destination}} · {{f.departure_date}} · ${{"{:,.0f}".format(f.price)}}</div>{% endfor %}<h2>Enquiries</h2>{% for b in bookings %}<div class="booking"><div><b>{{b.name}} · {{b.origin}} → {{b.destination}}</b><p>{{b.email}} · {{b.departure_date}}</p></div><form method="post" action="/admin/booking/{{b.id}}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><select name="status">{% for s in ['enquiry','contacted','confirmed','cancelled'] %}<option {% if b.status==s %}selected{% endif %}>{{s}}</option>{% endfor %}</select><button class="btn dark">Update</button></form></div>{% else %}<p>No enquiries yet.</p>{% endfor %}</section>{% endblock %}

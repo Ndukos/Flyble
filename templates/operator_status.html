@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="auth">
+  <div class="panel">
+    <p class="eyebrow">OPERATOR APPLICATION</p>
+    <h1>Application <em>status</em></h1>
+    <p><strong>{{ profile.company_name }}</strong></p>
+    <p>Status: <strong>{{ profile.status|capitalize }}</strong></p>
+    {% if profile.status == 'pending' %}
+      <p>Your application is awaiting review. Operator publishing access is not available yet.</p>
+    {% elif profile.status == 'approved' %}
+      <p>Your application has been approved.</p>
+    {% elif profile.status == 'rejected' %}
+      <p>Your application was not approved. Please contact Flyble for more information.</p>
+    {% endif %}
+    <a class="btn dark" href="/">Return home</a>
+  </div>
+</section>
+{% endblock %}

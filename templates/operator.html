@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="pagehero">
+  <p class="eyebrow">FLYBLE PARTNER PORTAL</p>
+  <h1>Operator <em>dashboard</em></h1>
+  <p>Publish and manage your private flight opportunities.</p>
+</section>
+
+<section class="section">
+  <div class="panel">
+    <h2>Publish a flight</h2>
+    <form class="adminform" method="post" action="/operator/flights">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input name="origin" placeholder="Origin" required>
+      <input name="destination" placeholder="Destination" required>
+      <input type="date" name="departure_date" required>
+      <input type="time" name="departure_time">
+      <input name="aircraft" placeholder="Aircraft" required>
+      <input name="aircraft_category" placeholder="Aircraft category">
+      <input name="luggage" placeholder="Luggage allowance">
+      <input type="number" name="seats" placeholder="Available seats" min="1" required>
+      <input type="number" name="price" placeholder="USD price" min="1" step=".01" required>
+      <input name="description" placeholder="Flight description">
+      <button class="btn dark">Publish listing</button>
+    </form>
+  </div>
+
+  <h2>Your flight listings</h2>
+  {% for f in flights %}
+  <div class="booking">
+    <div>
+      <b>{{ f.origin }} → {{ f.destination }}</b>
+      <p>{{ f.departure_date }} · {{ f.aircraft }} · ${{ "{:,.0f}".format(f.price) }}</p>
+      <p>Status: <strong>{{ f.status|capitalize }}</strong></p>
+    </div>
+    <form method="post" action="/operator/flight/{{ f.id }}/status">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {% if f.status == 'available' %}
+      <button class="btn" name="status" value="paused">Pause listing</button>
+      {% else %}
+      <button class="btn dark" name="status" value="available">Make available</button>
+      {% endif %}
+    </form>
+  </div>
+  {% else %}
+  <p>You haven't published any flights yet.</p>
+  {% endfor %}
+</section>
+{% endblock %}

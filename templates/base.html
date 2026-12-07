@@ -17,9 +17,17 @@
   <nav><a href="/flights">Empty legs</a><a href="/#why">Why Flyble</a><a href="/#how">How it works</a></nav>
   <div class="nav-actions">
     {% if current_user %}
-      <a href="/dashboard">My trips</a>
+      {% if user_role=='customer' %}
+        <a href="/dashboard">My trips</a>
+        <a href="/saved">Saved flights</a>
+        <a href="/operator/apply">Become an operator</a>
+      {% endif %}
+      {% if user_role=='operator' %}<a href="/operator">Operator dashboard</a>{% endif %}
       {% if user_role=='admin' %}<a href="/admin">Admin</a>{% endif %}
-      <a href="/logout">Sign out</a>
+      <form method="post" action="/logout" style="display:inline">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" style="background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer">Sign out</button>
+      </form>
     {% else %}
       <a href="/login">Sign in</a><a class="btn accent small" href="/register">Get started <span>↗</span></a>
     {% endif %}
